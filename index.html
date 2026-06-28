@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#bbada0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MATRIX 2048 - 累乗計算パズル</title>
+    
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIk1BVFJJWCAyMDQ4IiwKICAic2hvcnRfbmFtZSI6ICIyMDQ4IiwKICAic3RhcnRfdXJsIjogIi4vaW5kZXguaHRtbCIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiI2ZhZjhfZiIsCiAgInRoZW1lX2NvbG9yIjogIiNiYmFkYTAiLAogICJvcmllbnRhdGlvbiI6ICJwb3J0cmFpdCIKfQ==">
+    
+    <style>
+        body {
+            font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #faf8ef;
+            color: #776e65;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+        }
+        
+        header {
+            display: flex;
+            width: 420px;
+            max-width: 90vw;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 45px;
+            font-weight: bold;
+            margin: 0;
+            color: #776e65;
+            letter-spacing: -1px;
+        }
+
+        .score-container {
+            display: flex;
+            gap: 6px;
+            position: relative;
+        }
+
+        .score-box {
+            background: #bbada0;
+            padding: 6px 20px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 6px;
+            color: white;
+            text-align: center;
+            min-width: 70px;
+        }
+        
+        .score-label {
+            display: block;
+            font-size: 11px;
+            color: #eee4da;
+            text-transform: uppercase;
+        }
+
+        #combo-display {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 4px;
+            background: #f65e3b;
+            color: white;
+            padding: 4px 12px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.1s ease, transform 0.1s ease;
+            pointer-events: none;
+            z-index: 20;
+            box-shadow: 0 0 15px rgba(246, 94, 59, 0.4);
+            white-space: nowrap;
+        }
+        #combo-display.show {
+            opacity: 1;
+            transform: scale(1.0) rotate(-3deg);
+        }
+
+        .mode-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+            width: 420px;
+            max-width: 90vw;
+            justify-content: space-between;
+        }
+
+        .mode-btn {
+            flex: 1;
+            min-width: 70px;
+            background: #eedfcc;
+            color: #776e65;
+            padding: 8px 0;
+            font-size: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+            position: relative;
+            z-index: 15;
+        }
+
+        .mode-btn.active {
+            background: #bbada0;
+            color: white;
+        }
+
+        #btn-11 {
+            flex-basis: 100%;
+            background: #ebdbff;
+            color: #6f42c1;
+            font-size: 13px;
+            padding: 10px 0;
+        }
+        #btn-11.active {
+            background: #6f42c1;
+            color: white;
+        }
+
+        #game-container {
+            position: relative;
+            background: #bbada0;
+            border-radius: 6px;
+            width: 420px;
+            height: 420px;
+            box-sizing: border-box;
+            padding: 12px;
+            max-width: 90vw;
+            max-height: 90vw;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            grid-gap: 12px;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .grid-cell {
+            background: rgba(238, 228, 218, 0.35);
+            border-radius: 4px;
+        }
+
+        #tile-container {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+        }
+
+        .tile {
+            position: absolute;
+            width: 22.5%;
+            height: 22.5%;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            will-change: transform;
+            font-weight: bold;
+            font-size: 34px;
+        }
+
+        .tile-moving {
+            transition: transform 0.1s ease-in-out;
+        }
+
+        .tile-new { animation: appear 0.12s ease-in-out; }
+        .tile-merged { animation: pop 0.12s ease-in-out; }
+
+        @keyframes appear {
+            0% { transform: translate(var(--x), var(--y)) scale(0.7); opacity: 0; }
+            100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; }
+        }
+
+        @keyframes pop {
+            0% { transform: translate(var(--x), var(--y)) scale(1); }
+            50% { transform: translate(var(--x), var(--y)) scale(1.15); }
+            100% { transform: translate(var(--x), var(--y)) scale(1); }
+        }
+
+        .main-val {
+            text-align: center;
+            width: 100%;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding-top: 10px;
+        }
+
+        .exponent-badge {
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            opacity: 0.9;
+            line-height: 1;
+        }
+        .exponent-badge sup {
+            font-size: 11px;
+            vertical-align: super;
+            margin-left: 1px;
+        }
+
+        .size-small { font-size: 26px; }
+        .size-xsmall { font-size: 18px; }
+
+        .pow-1 { background: #eee4da; color: #776e65; }
+        .pow-2 { background: #ede0c8; color: #776e65; }
+        .pow-3 { background: #f2b179; color: #f9f6f2; }
+        .pow-4 { background: #f59563; color: #f9f6f2; }
+        .pow-5 { background: #f67c5f; color: #f9f6f2; }
+        .pow-6 { background: #f65e3b; color: #f9f6f2; }
+        .pow-7 { background: #edcf72; color: #f9f6f2; }
+        .pow-8 { background: #edcc61; color: #f9f6f2; }
+        .pow-9 { background: #edc850; color: #f9f6f2; }
+        .pow-10 { background: #edc53f; color: #f9f6f2; }
+        .pow-11 { background: #edc22e; color: #f9f6f2; }
+        
+        .pow-max { 
+            background: #3c3a32; 
+            color: #f9f6f2;
+            box-shadow: 0 0 10px rgba(237, 194, 46, 0.6);
+        }
+
+        .game-message {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(238, 228, 218, 0.73);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            z-index: 30;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .game-message p { 
+            font-size: 45px; 
+            font-weight: bold; 
+            margin: 0 0 15px 0; 
+            color: #776e65;
+        }
+
+        button.control-btn {
+            background: #8f7a66;
+            border: none;
+            border-radius: 3px;
+            padding: 8px 16px;
+            color: #f9f6f2;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            position: relative;
+            z-index: 35;
+        }
+        
+        .restart-btn { 
+            margin-top: 12px; 
+            background: #8f7a66; 
+            color: #f9f6f2;
+            border: none;
+            border-radius: 3px;
+            padding: 10px 24px; 
+            font-size: 15px; 
+            font-weight: bold;
+            cursor: pointer;
+            position: relative;
+            z-index: 15;
+        }
+        .restart-btn:hover {
+            background: #7f6a56;
+        }
+
+        @media (max-width: 440px), (max-height: 700px) {
+            header, .mode-selector, #game-container {
+                width: 82vw;
+            }
+            #game-container {
+                height: 82vw;
+                padding: 2.5vw;
+            }
+            @media (max-height: 620px) {
+                header, .mode-selector, #game-container {
+                    width: 62vh;
+                }
+                #game-container {
+                    height: 62vh;
+                    padding: 2vh;
+                }
+            }
+            .grid-container {
+                grid-gap: 2vw;
+            }
+            #tile-container {
+                top: 2.5vw; left: 2.5vw; right: 2.5vw; bottom: 2.5vw;
+            }
+            @media (max-height: 620px) {
+                #tile-container {
+                    top: 2vh; left: 2vh; right: 2vh; bottom: 2vh;
+                }
+            }
+            .tile {
+                font-size: 6.2vw;
+            }
+            .exponent-badge {
+                font-size: 3.2vw;
+                top: 1vw;
+                right: 1.5vw;
+            }
+            .exponent-badge sup {
+                font-size: 2.4vw;
+            }
+            .size-small { font-size: 5.2vw; }
+            .size-xsmall { font-size: 4.2vw; }
+            h1 { font-size: 8vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>2048</h1>
+        <div class="score-container">
+            <div class="score-box">
+                <span class="score-label">SCORE</span>
+                <span id="score">0</span>
+            </div>
+            <div id="combo-display">0 COMBO!</div>
+        </div>
+    </header>
+
+    <div class="mode-selector">
+        <button id="btn-2" class="mode-btn active" onclick="changeMode(2)">BASE: 2</button>
+        <button id="btn-3" class="mode-btn" onclick="changeMode(3)">BASE: 3</button>
+        <button id="btn-5" class="mode-btn" onclick="changeMode(5)">BASE: 5</button>
+        <button id="btn-7" class="mode-btn" onclick="changeMode(7)">BASE: 7</button>
+        <button id="btn-11" class="mode-btn" onclick="changeMode(11)">⚡ SPECIAL MODE</button>
+    </div>
+    
+    <div id="game-container">
+        <div class="grid-container">
+            <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+            <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+            <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+            <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        </div>
+        <div id="tile-container"></div>
+        <div class="game-message" id="game-message">
+            <p>Game Over!</p>
+            <button class="control-btn" onclick="initGame()">Try again</button>
+        </div>
+    </div>
+
+    <button class="restart-btn" onclick="initGame()">New Game</button>
+
+    <script>
+        const size = 4;
+        let step = 101; 
+        let board = [];
+        let score = 0;
+        let currentBase = 2; 
+        let tileIdCounter = 0;
+        
+        let continuousCombo = 0; 
+        let currentTurnMerged = false; 
+
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playMoveSound() {
+            initAudio();
+            if (!audioCtx) return;
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 0.04);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.04);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.04);
+        }
+
+        function playMergeSound(comboCount) {
+            initAudio();
+            if (!audioCtx) return;
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            let baseFreq = 350 + (comboCount * 30); 
+            if (baseFreq > 1200) baseFreq = 1200; 
+            osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.3, audioCtx.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.08);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        }
+
+        function changeMode(base) {
+            currentBase = base;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${base}`).classList.add('active');
+            initGame();
+        }
+
+        function initGame() {
+            board = Array(size).fill(null).map(() => Array(size).fill(0));
+            containerClear();
+            score = 0;
+            continuousCombo = 0; 
+            document.getElementById('score').innerText = score;
+            hideCombo();
+            document.getElementById('game-message').style.display = 'none';
+            addRandomTile();
+            addRandomTile();
+            updateStepSize();
+            drawBoard(false);
+        }
+
+        function containerClear() {
+            document.getElementById('tile-container').innerHTML = '';
+        }
+
+        function addRandomTile() {
+            let emptyCells = [];
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (board[r][c] === 0) emptyCells.push({r, c});
+                }
+            }
+            if (emptyCells.length > 0) {
+                let cell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                let power = Math.random() < 0.9 ? 1 : 2;
+                if (currentBase === 11) {
+                    power = Math.random() < 0.9 ? 11 : 12;
+                }
+                let id = tileIdCounter++;
+                board[cell.r][cell.c] = { power, id, isNew: true, isMerged: false };
+            }
+        }
+
+        function updateStepSize() {
+            const container = document.getElementById('tile-container');
+            const grid = document.querySelector('.grid-container');
+            if (container && grid) {
+                const gridWidth = container.clientWidth;
+                const style = window.getComputedStyle(grid);
+                const gap = parseFloat(style.gridGap) || parseFloat(style.gap) || 0;
+                step = (gridWidth - (gap * 3)) / 4 + gap;
+                const tileSize = (gridWidth - (gap * 3)) / 4;
+                document.querySelectorAll('.tile').forEach(t => {
+                    t.style.width = `${tileSize}px`;
+                    t.style.height = `${tileSize}px`;
+                });
+            }
+        }
+
+        function drawBoard(isMoving = true) {
+            updateStepSize();
+            const container = document.getElementById('tile-container');
+            let currentIds = [];
+            
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const tileData = board[r][c];
+                    if (tileData && tileData.power > 0) {
+                        currentIds.push(tileData.id);
+                        const topPosition = r * step;
+                        const leftPosition = c * step;
+                        let displayValue = 0;
+                        let colorIndex = 1;
+                        let badgeText = ""; 
+
+                        if (currentBase === 11) {
+                            displayValue = Math.pow(tileData.power, 2);
+                            colorIndex = tileData.power - 10;
+                            badgeText = `${tileData.power}<sup>2</sup>`; 
+                        } else {
+                            displayValue = Math.pow(currentBase, tileData.power);
+                            colorIndex = tileData.power;
+                            badgeText = `${currentBase}<sup>${tileData.power}</sup>`; 
+                        }
+
+                        const powClass = colorIndex <= 11 ? `pow-${colorIndex}` : 'pow-max';
+                        let tileElement = document.getElementById(`tile-${tileData.id}`);
+                        if (!tileElement) {
+                            tileElement = document.createElement('div');
+                            tileElement.id = `tile-${tileData.id}`;
+                            container.appendChild(tileElement);
+                        }
+                        tileElement.className = `tile ${powClass}`;
+                        if (isMoving) {
+                            tileElement.classList.add('tile-moving');
+                        } else {
+                            tileElement.classList.remove('tile-moving');
+                        }
+                        if (tileData.isNew) tileElement.classList.add('tile-new');
+                        if (tileData.isMerged) tileElement.classList.add('tile-merged');
+                        
+                        const digits = displayValue.toString().length;
+                        tileElement.classList.remove('size-small', 'size-xsmall');
+                        if (digits === 4) {
+                            tileElement.classList.add('size-small');
+                        } else if (digits >= 5) {
+                            tileElement.classList.add('size-xsmall');
+                        }
+                        
+                        tileElement.style.setProperty('--x', `${leftPosition}px`);
+                        tileElement.style.setProperty('--y', `${topPosition}px`);
+                        tileElement.style.transform = `translate(${leftPosition}px, ${topPosition}px)`;
+                        tileElement.innerHTML = `
+                            <div class="exponent-badge">${badgeText}</div>
+                            <div class="main-val">${displayValue}</div>
+                        `;
+                        tileData.isNew = false;
+                        tileData.isMerged = false;
+                    }
+                }
+            }
+            const domTiles = container.getElementsByClassName('tile');
+            for (let i = domTiles.length - 1; i >= 0; i--) {
+                const id = parseInt(domTiles[i].id.replace('tile-', ''));
+                if (!currentIds.includes(id)) domTiles[i].remove();
+            }
+        }
+
+        function slide(row) {
+            let arr = row.filter(val => val && val.power > 0);
+            let nextRow = [];
+            for (let i = 0; i < arr.length; i++) {
+                if (i < arr.length - 1 && arr[i].power === arr[i + 1].power) {
+                    let mergedPower = arr[i].power + 1;
+                    let baseScore = currentBase === 11 ? Math.pow(mergedPower, 2) : Math.pow(currentBase, mergedPower);
+                    nextRow.push({ power: mergedPower, id: arr[i].id, isNew: false, isMerged: true, pendingScore: baseScore });
+                    currentTurnMerged = true;
+                    continuousCombo++; 
+                    i++; 
+                } else {
+                    nextRow.push({ power: arr[i].power, id: arr[i].id, isNew: false, isMerged: false });
+                }
+            }
+            while (nextRow.length < size) nextRow.push(0);
+            return nextRow;
+        }
+
+        function rotateBoard() {
+            let nextBoard = Array(size).fill(null).map(() => Array(size).fill(0));
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    nextBoard[c][size - 1 - r] = board[r][c];
+                }
+            }
+            board = nextBoard;
+        }
+
+        function getBoardStateString(b) {
+            return JSON.stringify(b.map(row => row.map(cell => cell ? cell.power : 0)));
+        }
+
+        function showCombo(count) {
+            const comboDiv = document.getElementById('combo-display');
+            comboDiv.innerText = `${count} COMBO!`;
+            comboDiv.classList.add('show');
+        }
+
+        function hideCombo() {
+            document.getElementById('combo-display').classList.remove('show');
+        }
+
+        function move(direction) {
+            initAudio(); 
+            let prevBoardStr = getBoardStateString(board);
+            currentTurnMerged = false; 
+            for (let i = 0; i < direction; i++) rotateBoard();
+            for (let r = 0; r < size; r++) board[r] = slide(board[r]);
+            for (let i = 0; i < (4 - direction) % 4; i++) rotateBoard();
+
+            if (prevBoardStr !== getBoardStateString(board)) {
+                if (!currentTurnMerged) {
+                    continuousCombo = 0;
+                    hideCombo();
+                    playMoveSound();
+                } else {
+                    for (let r = 0; r < size; r++) {
+                        for (let c = 0; c < size; c++) {
+                            if (board[r][c] && board[r][c].pendingScore) {
+                                score += board[r][c].pendingScore * continuousCombo;
+                                delete board[r][c].pendingScore;
+                            }
+                        }
+                    }
+                    showCombo(continuousCombo);
+                    playMergeSound(continuousCombo);
+                }
+                document.getElementById('score').innerText = score;
+                addRandomTile();
+                drawBoard(true); 
+                checkGameOver();
+            }
+        }
+
+        function checkGameOver() {
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (board[r][c] === 0 || board[r][c].power === 0) return;
+                    let currentPower = board[r][c].power;
+                    if (r < size - 1 && board[r + 1][c] && currentPower === board[r + 1][c].power) return;
+                    if (c < size - 1 && board[r][c + 1] && currentPower === board[r][c + 1].power) return;
+                }
+            }
+            document.getElementById('game-message').style.display = 'flex';
+        }
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        window.addEventListener('touchstart', e => {
+            if (e.target.closest('.mode-btn') || e.target.closest('.restart-btn') || e.target.closest('.control-btn')) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, {passive: true});
+        window.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+        window.addEventListener('touchend', e => {
+            if (touchStartX === 0 && touchStartY === 0) return;
+            let diffX = e.changedTouches[0].clientX - touchStartX;
+            let diffY = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (Math.abs(diffX) > 25) { if (diffX > 0) move(2); else move(0); }
+            } else {
+                if (Math.abs(diffY) > 25) { if (diffY > 0) move(1); else move(3); }
+            }
+            touchStartX = 0; touchStartY = 0;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); move(0); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); move(2); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); move(3); }
+        });
+
+        window.addEventListener('resize', () => { window.requestAnimationFrame(() => drawBoard(false)); });
+
+        // 👑 サービスワーカーを自動生成して登録（PWA化の心臓部）
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'matrix-2048-v1';
+                self.addEventListener('install', (e) => {
+                    e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', 'index.html'])));
+                });
+                self.addEventListener('fetch', (e) => {
+                    e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request)));
+                });
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob));
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
